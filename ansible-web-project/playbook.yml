@@ -1,0 +1,44 @@
+---
+- name: Set up web server with Docker and Nginx
+  hosts: web
+  become: true
+
+  tasks:
+    # Step 2: install Docker
+    - name: Install Docker and the Python Docker library
+      ansible.builtin.apt:
+        name:
+          - docker.io
+          - python3-docker
+        state: present
+        update_cache: true
+
+    - name: Start and enable Docker
+      ansible.builtin.service:
+        name: docker
+        state: started
+        enabled: true
+
+    # Step 3: run Nginx with your page
+    - name: Create web directory
+      ansible.builtin.file:
+        path: /opt/web
+        state: directory
+        mode: "0755"
+
+    - name: Copy the web page
+      ansible.builtin.copy:
+        src: index.html
+        dest: /opt/web/index.html
+        mode: "0644"
+
+    - name: Run Nginx container
+      community.docker.docker_container:
+        name: mynginx
+        image: nginx:alpine
+        state: started
+        restart_policy: unless-stopped
+        published_ports:
+          - "80:80"
+        volumes:
+          - /opt/web:/usr/share/nginx/html:ro
